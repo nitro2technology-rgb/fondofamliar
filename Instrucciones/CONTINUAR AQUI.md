@@ -654,9 +654,29 @@ Web privada (PWA, mobile-first) para ~19 asociados del Fondo de Ahorro Familiar.
 
 **En producción** (fondofamiliar.nitro2tech.com). Último commit de código: `867c06f`. Migraciones ejecutadas: 0001–0028 (próxima: 0029).
 
+**Hecho en la sesión 15**
+- Aviso a los directivos por cada comprobante subido (campana y push; correo a quien no tiene push, salvo pagos de préstamo que van a todos).
+- Cola de préstamos visible para todos en Préstamos e Inicio.
+- Recuerdos: los 19 meses visibles, cada álbum abre una hora antes de la reunión; panfleto la víspera y el día; notificaciones víspera 7 a. m. y 8 p. m., reunión 7 p. m., día siguiente 7 a. m. (Vercel gratis: hasta 59 min de variación).
+- Mora calculada según la fecha de cada pago; la fecha es la del comprobante (migración 0028).
+
 **Verificar**
-1. 11-dic: que salga la notificación de fotos de las 7 p. m. (primera ejecución sola) y que el álbum de diciembre abra a las 6:30 p. m.
+1. 11-dic: álbum de diciembre abierto a las 6:30 p. m. y notificación de fotos entre 7:00 y 7:59 p. m. (primera ejecución sola).
 2. 12-dic hacia las 7 a. m.: notificación «Ver los recuerdos de la reunión de diciembre».
 3. Subir un comprobante de cuota y confirmar que el aviso llega a los directivos.
+4. Probar en el celular el panfleto, los álbumes bloqueados y la cola (no se vieron en pantalla).
 
-**Pendiente**: activar notificaciones de Gianni; confirmar fórmula de mora con los directivos; actualización de seguridad de Next.js; los demás pendientes de la sesión 14 que no se tocaron.
+**Pendiente por decidir / corregir**
+1. Confirmar con los directivos la fórmula de mora (4 % mensual sobre el interés atrasado, por mes completo).
+2. Gianni (tesorero) no tiene notificaciones activas; el 10-dic solo 10 de 19 personas tenían push.
+3. Actualización de seguridad de Next.js (`next upgrade --agent=security`): sin ejecutar; el primer `npm run build` se detiene con el aviso y al repetirlo pasa.
+4. ¿El interés atrasado debe bloquear nuevos préstamos?
+5. Textos distintos de «mora» entre el aviso del cron y la app (la app habla de mora al mes; el cron, desde el día siguiente).
+6. El asociado que pagó por adelantado sigue viendo esa fecha como «Próximo pago».
+7. ¿Monto mínimo para el aviso diario de «dinero disponible»?
+8. Anteriores: Excel de Freddy para comparar con la base; conciliación Nu; verificar `public/qr-fondo.png`; aviso si falla el cron.
+
+**Notas técnicas**
+- Toda ruta nueva de `vercel.json` debe agregarse a `CRONS` en `src/proxy.ts`.
+- Si el push falla con 403 (Git toma la cuenta `LatinRentCars`): `git -c credential.username=nitro2technology-rgb push origin main`.
+- No subir `Instrucciones/Pantallazos` (datos personales).
