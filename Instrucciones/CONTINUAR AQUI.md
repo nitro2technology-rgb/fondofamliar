@@ -548,7 +548,7 @@ Web privada (PWA, mobile-first) para ~19 asociados del Fondo de Ahorro Familiar.
 
 ## Sesión 12 (2026-11-16) — Varios préstamos a la vez (sin subir; compila y pasa lint)
 - **Nueva regla (usuario)**: cada asociado puede tener varios préstamos simultáneos; el tope de $1.000.000 aplica al TOTAL (capital pendiente de los vigentes + solicitudes radicadas/aprobadas). Ej.: pidió $200.000 -> aún puede pedir $800.000. Cada préstamo es independiente y paga su interés el día del mes de su propio desembolso.
-- Migración **0025_varios_prestamos.sql** (elimina el índice único `un_prestamo_en_curso`): **falta ejecutarla en Supabase** (sin ella la segunda solicitud falla).
+- Migración **0025_varios_prestamos.sql** (elimina el índice único `un_prestamo_en_curso`): ejecutada en Supabase el 2026-12-10 (próxima: 0029) (sin ella la segunda solicitud falla).
 - Código: `resumenPrestamo` (lib/cuentas.ts) ahora devuelve `prestamos[]`, `comprometido`, `cupo`, `puedePedir`; `solicitarPrestamo` valida contra `cupo`; `registrarPrestamoManual` ya no bloquea; `reportarPagoPrestamo` recibe `prestamo_id`. Pantallas: Inicio (una tarjeta por préstamo), `/prestamos` (sección por préstamo con su botón de abono y movimientos), `/pagos` (si hay varios vigentes pregunta cuál; `?pago=prestamo&id=`), estado de cuenta PDF (una sección por préstamo), Admin > Préstamos (manual para cualquier asociado). Especificaciones y tutorial actualizados.
 - Pendiente: ejecutar 0025, commit/push, probar con una solicitud adicional; el desembolso no revalida el tope (se validó al radicar). El mensaje a directivos (`Mensaje para directivos.md`, punto 5) quedó desactualizado.
 - **Saldo esperado en Nu corregido**: el aporte tecnológico ($20.000 x 19 = $380.000) fue un extra para el desarrollador de la app; NUNCA estuvo en la cuenta Nu ni es del fondo. Migración **0026_saldo_sin_aporte_tecnologico.sql** (`saldo_calculado` solo suma el aporte inicial): **falta ejecutarla en el proyecto correcto**. Con los datos del 2026-11-16: esperado $178.500 vs. real $178.414,57 (dif. $85,43, quizá 4x1000 de premios de bingo y rendimientos). Disponible para prestar $150.000 (cuadra). Nota: la cifra "$480.000" de la conciliación de octubre que figura arriba incluía por error el tecnológico (aportes iniciales $1.900.000 - $1.800.000 = $100.000). Los juegos sobrantes ($28.500) están en el saldo Nu pero no en lo prestable (son utilidad del cierre). La 0026 también resta el 4x1000 (0,4 %) de cada premio de bingo: esperado $178.386 vs. real $178.414,57 (sobran $28,57, probablemente rendimientos de Nu).
@@ -647,3 +647,16 @@ Web privada (PWA, mobile-first) para ~19 asociados del Fondo de Ahorro Familiar.
 - Recuerdos muestra los 19 meses; cada álbum se habilita una hora antes de la reunión (`lib/recuerdos.ts`). Sin migración.
 
 - Mora corregida (`lib/prestamos.ts`): se calcula según la fecha de cada pago de interés. Migración `0028_fecha_real_de_pago.sql` (la fecha del pago es la del comprobante, no la de aprobación): **falta ejecutarla en Supabase**. Fórmula aún por confirmar con los directivos.
+
+---
+
+# ESTADO ACTUAL (cierre sesión 15, 2026-12-10) — LEER ESTO PRIMERO (reemplaza al de la sesión 14)
+
+**En producción** (fondofamiliar.nitro2tech.com). Último commit de código: `867c06f`. Migraciones ejecutadas: 0001–0028 (próxima: 0029).
+
+**Verificar**
+1. 11-dic: que salga la notificación de fotos de las 7 p. m. (primera ejecución sola) y que el álbum de diciembre abra a las 6:30 p. m.
+2. 12-dic hacia las 7 a. m.: notificación «Ver los recuerdos de la reunión de diciembre».
+3. Subir un comprobante de cuota y confirmar que el aviso llega a los directivos.
+
+**Pendiente**: activar notificaciones de Gianni; confirmar fórmula de mora con los directivos; actualización de seguridad de Next.js; los demás pendientes de la sesión 14 que no se tocaron.
