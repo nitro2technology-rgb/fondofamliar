@@ -13,6 +13,7 @@ import { solicitudesQueAlcanzan } from "@/lib/cola";
 import { cicloCerrado, datosCierre, plazoVencido } from "@/lib/cierre";
 import { gmfPorPagar } from "@/lib/prestamos";
 import { enviarPush, enviarPushAdmins } from "@/lib/push";
+import { albumAbierto } from "@/lib/recuerdos";
 
 export type EstadoForm = { error?: string; ok?: boolean };
 
@@ -1304,12 +1305,12 @@ export async function registrarRecuerdos(reunionId: string, fotos: { ruta: strin
   }
   const supabase = await crearClienteServidor();
   const [{ data: reunion }, { count }] = await Promise.all([
-    supabase.from("reuniones").select("fecha").eq("id", reunionId).maybeSingle(),
+    supabase.from("reuniones").select("fecha, hora").eq("id", reunionId).maybeSingle(),
     supabase.from("recuerdos").select("id", { count: "exact", head: true }).eq("reunion_id", reunionId).eq("asociado_id", perfil.id),
   ]);
-  if (!reunion || reunion.fecha > hoyColombia()) {
+  if (!reunion || !albumAbierto(reunion.fecha, reunion.hora)) {
     await limpiar();
-    return { error: "Esa reunión todavía no ha llegado." };
+    return { error: "El álbum se habilita una hora antes de la reunión." };
   }
   if ((count ?? 0) + fotos.length > 5) {
     await limpiar();

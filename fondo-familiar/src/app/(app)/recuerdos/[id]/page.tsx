@@ -5,7 +5,8 @@ import { requerirPerfil } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { fotosPerfil } from "@/lib/fotos-servidor";
-import { fechaCorta, hoyColombia, mesLargo } from "@/lib/format";
+import { fechaCorta, mesLargo } from "@/lib/format";
+import { albumAbierto, horaApertura } from "@/lib/recuerdos";
 import GaleriaRecuerdos, { type FotoRecuerdo } from "@/components/GaleriaRecuerdos";
 import SubirRecuerdos from "@/components/SubirRecuerdos";
 
@@ -22,8 +23,21 @@ async function Contenido({ params }: { params: PageProps<"/recuerdos/[id]">["par
   const perfil = await requerirPerfil();
   const supabase = await crearClienteServidor();
 
-  const { data: reunion } = await supabase.from("reuniones").select("id, fecha").eq("id", id).maybeSingle();
-  if (!reunion || reunion.fecha > hoyColombia()) notFound();
+  const { data: reunion } = await supabase.from("reuniones").select("id, fecha, hora").eq("id", id).maybeSingle();
+  if (!reunion) notFound();
+  if (!albumAbierto(reunion.fecha, reunion.hora)) {
+    return (
+      <div className="space-y-5">
+        <Link href="/recuerdos" className="text-sm text-accent">
+          ← Recuerdos
+        </Link>
+        <h1 className="text-3xl font-bold tracking-tight first-letter:uppercase">{mesLargo(reunion.fecha)}</h1>
+        <p className="rounded-[28px] bg-card p-6 text-center text-sm text-muted">
+          Este álbum se habilita el {fechaCorta(reunion.fecha)} a las {horaApertura(reunion.fecha, reunion.hora)}, una hora antes de la reunión.
+        </p>
+      </div>
+    );
+  }
 
   const { data: filas } = await supabase
     .from("recuerdos")

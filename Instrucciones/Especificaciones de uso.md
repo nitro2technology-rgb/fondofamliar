@@ -85,6 +85,7 @@ Aplicación web privada (Art. 7 del estatuto) donde cada asociado verifica sus a
 
 ## 6. Notificaciones (correo, push y bandeja) — construidas
 Cada aviso se guarda en la bandeja (campana) y además se envía por correo y/o push según corresponda.
+- Álbumes de Recuerdos: se ven los de todos los meses del ciclo; cada uno está bloqueado hasta una hora antes de su reunión.
 - Recuerdos: la víspera y el día de cada reunión sale un anuncio cada vez que se entra a la app (se cierra con X). Notificaciones a todos: víspera 7 a. m. y 8 p. m., día de reunión 7 p. m. (subir fotos) y día siguiente 7 a. m. (ver los recuerdos del mes). Las horas pueden variar hasta 59 minutos (plan gratis de Vercel).
 - Comprobantes: cada vez que se sube uno (cuota, cadena, préstamo o por varias personas; lo suba el asociado o un directivo) se avisa a los directivos por campana y push, y por correo a quien no tenga push activo.
 - Cuota: 3 días antes, el día de la reunión y mora semanal.

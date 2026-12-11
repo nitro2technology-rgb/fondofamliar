@@ -7,7 +7,7 @@ import { Camera, X } from "lucide-react";
 
 // Panfleto emergente: sale cada vez que se entra a la app (y al volver tras un rato en segundo plano).
 // No se muestra dentro de Recuerdos para no tapar la subida de fotos.
-export default function PanfletoRecuerdos({ esHoy, fecha, href }: { esHoy: boolean; fecha: string; href: string }) {
+export default function PanfletoRecuerdos({ esHoy, fecha, desde, href }: { esHoy: boolean; fecha: string; desde: string | null; href: string }) {
   const [cerrado, setCerrado] = useState(false);
   const ruta = usePathname();
 
@@ -40,13 +40,15 @@ export default function PanfletoRecuerdos({ esHoy, fecha, href }: { esHoy: boole
           <div className="space-y-2">
             <h2 className="text-3xl font-extrabold leading-tight">Guardemos el recuerdo</h2>
             <p className="text-sm opacity-90">
-              {esHoy
-                ? "Toma fotos del encuentro y súbelas en la sección «Recuerdos». Hasta 5 por persona."
-                : `El ${fecha} toma fotos del encuentro: ese día podrás subirlas en la sección «Recuerdos». Hasta 5 por persona.`}
+              {!esHoy
+                ? `El ${fecha} toma fotos del encuentro: podrás subirlas en la sección «Recuerdos» desde las ${desde}. Hasta 5 por persona.`
+                : desde
+                  ? `Toma fotos del encuentro: desde las ${desde} podrás subirlas en la sección «Recuerdos». Hasta 5 por persona.`
+                  : "Toma fotos del encuentro y súbelas en la sección «Recuerdos». Hasta 5 por persona."}
             </p>
           </div>
           <Link href={href} onClick={cerrar} className="block rounded-full bg-white py-3.5 text-sm font-bold text-black">
-            {esHoy ? "Subir mis fotos" : "Ver Recuerdos"}
+            {desde ? "Ver Recuerdos" : "Subir mis fotos"}
           </Link>
         </div>
       </div>

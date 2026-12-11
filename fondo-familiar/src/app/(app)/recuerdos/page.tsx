@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Images } from "lucide-react";
+import { Images, Lock } from "lucide-react";
 import { requerirPerfil } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { clienteAdmin } from "@/lib/supabase/admin";
-import { fechaCorta, hoyColombia, mesLargo } from "@/lib/format";
+import { fechaCorta, mesLargo } from "@/lib/format";
+import { albumAbierto, horaApertura } from "@/lib/recuerdos";
 
 export default function Recuerdos() {
   return (
@@ -17,10 +18,9 @@ export default function Recuerdos() {
 async function Contenido() {
   const perfil = await requerirPerfil();
   const supabase = await crearClienteServidor();
-  const hoy = hoyColombia();
 
   const [{ data: reuniones }, { data: fotos }] = await Promise.all([
-    supabase.from("reuniones").select("id, fecha").lte("fecha", hoy).order("fecha", { ascending: false }),
+    supabase.from("reuniones").select("id, fecha, hora").order("fecha"),
     supabase.from("recuerdos").select("reunion_id, asociado_id, ruta_mini").order("creado_en", { ascending: false }),
   ]);
 
@@ -37,17 +37,32 @@ async function Contenido() {
     <div className="space-y-5">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Recuerdos</h1>
-        <p className="mt-1 text-sm text-muted">Las fotos de cada reunión. Sube hasta 5 por reunión y mira las de todos.</p>
+        <p className="mt-1 text-sm text-muted">Las fotos de cada reunión. Cada mes se habilita una hora antes de la reunión; sube hasta 5 y mira las de todos.</p>
       </div>
 
       {(reuniones ?? []).length === 0 && (
         <p className="rounded-[28px] bg-card p-6 text-center text-sm text-muted">
-          Aún no ha habido reuniones. Aquí aparecerán los recuerdos desde la primera reunión.
+          Aún no hay reuniones programadas.
         </p>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         {(reuniones ?? []).map((r) => {
+          if (!albumAbierto(r.fecha, r.hora)) {
+            return (
+              <div key={r.id} aria-disabled="true" className="overflow-hidden rounded-[28px] bg-card opacity-55">
+                <div className="grid aspect-[4/3] place-items-center bg-background text-muted">
+                  <Lock size={30} />
+                </div>
+                <div className="p-3">
+                  <p className="font-semibold first-letter:uppercase">{mesLargo(r.fecha)}</p>
+                  <p className="text-xs text-muted">
+                    Se abre el {fechaCorta(r.fecha)}, {horaApertura(r.fecha, r.hora)}
+                  </p>
+                </div>
+              </div>
+            );
+          }
           const deReunion = (fotos ?? []).filter((f) => f.reunion_id === r.id);
           const total = deReunion.length;
           const mias = deReunion.filter((f) => f.asociado_id === perfil.id).length;
