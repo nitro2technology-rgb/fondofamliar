@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Rutas que se pueden ver sin sesión.
 const PUBLICAS = ["/login", "/primer-ingreso"];
-const CRONS = ["/api/mantener-activo", "/api/recordatorios"];
+const CRONS = ["/api/mantener-activo", "/api/recordatorios", "/api/recuerdos/vispera", "/api/recuerdos/reunion"];
 
 // Refresca la sesión de Supabase y envía a /login a quien no haya iniciado sesión.
 // La autorización real por rol se verifica en el servidor (lib/auth.ts) y en la base de datos (RLS).

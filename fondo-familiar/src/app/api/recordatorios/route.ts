@@ -4,6 +4,7 @@ import { enviarCorreos, plantilla } from "@/lib/correo";
 import { fechaCorta, hoyColombia, pesos } from "@/lib/format";
 import { carteraVigente } from "@/lib/cartera";
 import { enviarPush, enviarPushAdmins } from "@/lib/push";
+import { avisarRecuerdos } from "@/lib/avisos-recuerdos";
 
 // Cron diario (7 a. m. Colombia). Avisos por notificación push (y bandeja) y por correo:
 //  - Reunión: push todos los días desde una semana antes hasta el día de la reunión; correo solo 7 días y 1 día antes.
@@ -11,6 +12,7 @@ import { enviarPush, enviarPushAdmins } from "@/lib/push";
 //  - Préstamos: el interés vence cada mes el mismo día del desembolso. Push diario durante la semana previa;
 //    correo 7 días antes, 1 día antes y el día del pago; mora cada 7 días.
 //  - Multas pendientes: una vez por semana (push + correo) hasta que se paguen.
+//  - Recuerdos (push): ver lib/avisos-recuerdos.ts.
 //  - Dinero disponible para prestar: una notificación diaria a todos si hay caja.
 const diasEntre = (desde: string, hasta: string) => (Date.parse(hasta) - Date.parse(desde)) / 86_400_000;
 
@@ -182,6 +184,9 @@ export async function GET(request: Request) {
       if (dias >= 1 && (dias - 1) % 7 === 0) await avisarCuota(f, "mora");
     }
   }
+
+  // ───── Recuerdos: víspera por la mañana y, al día siguiente de la reunión, ver las fotos ─────
+  resumen.recuerdos = (await avisarRecuerdos("vispera")) + (await avisarRecuerdos("despues"));
 
   // ───── Cierre de ciclo: avisos a todos 30, 7 y 1 día antes de la reunión de liquidación ─────
   const ultima = fechas.length ? fechas.reduce((a, b) => (a > b ? a : b)) : null;

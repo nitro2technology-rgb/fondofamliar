@@ -641,3 +641,5 @@ Web privada (PWA, mobile-first) para ~19 asociados del Fondo de Ahorro Familiar.
 - Cola de préstamos visible para todos (`components/ColaPrestamos.tsx`) en /prestamos y en Inicio (si hay alguien). Sin migración.
 - Gianni (tesorero) no tiene ningún dispositivo con notificaciones activas.
 - Sigue pendiente: fallo de la mora (antes del 25-dic) y actualización de seguridad de Next.js.
+
+- Anuncio de Recuerdos (víspera y día de reunión): panfleto emergente (`AnuncioRecuerdos` / `PanfletoRecuerdos`, en los dos paneles) y push (`lib/avisos-recuerdos.ts`): víspera 7 a. m. (`/api/recordatorios`) y 8 p. m., reunión 7 p. m. (`/api/recuerdos/[momento]`), día siguiente 7 a. m. Sin migración. El 10-dic la de las 8 p. m. se envió a mano.

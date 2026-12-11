@@ -7,6 +7,14 @@
     {
       "path": "/api/recordatorios",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/recuerdos/vispera",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/recuerdos/reunion",
+      "schedule": "0 0 * * *"
     }
   ]
 }
