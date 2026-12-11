@@ -29,7 +29,7 @@ export function sumarMeses(iso: string, meses: number) {
 
 // Cuentas de un préstamo. El interés es fijo sobre el capital inicial y vence cada mes, el mismo día del desembolso
 // (el día que se habilita el préstamo). La mora (provisional) es un % mensual sobre cada interés vencido y no pagado,
-// por cada mes transcurrido desde su vencimiento. Si `cobra4x1000` es true, la primera cuota incluye el 4x1000.
+// por cada mes completo entre su vencimiento y el día en que se paga. Si `cobra4x1000` es true, la primera cuota incluye el 4x1000.
 export function cuentasPrestamo(
   desembolsadoEn: string | null,
   movimientos: Movimiento[],
@@ -83,14 +83,36 @@ export function cuentasPrestamo(
   const interesAdelantado = Math.max(0, interesPagado - n * interesMensual);
   const interesProximo = Math.max(0, interesMensual - interesAdelantado) + (n === 0 ? gmfPendiente : 0);
 
+  // La mora se calcula según la fecha en que se pagó cada interés (los pagos cubren las cuotas más antiguas
+  // primero), así ponerse al día no borra la mora que ya se causó.
+  const pagos = movimientos
+    .filter((m) => m.tipo === "interes")
+    .map((m) => ({ fecha: m.fecha.slice(0, 10), resto: Number(m.monto) }))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  // Con el capital ya cancelado no se causan cuotas posteriores a ese día.
+  const canceladoEn =
+    capitalInicial > 0 && saldoCapital <= 0
+      ? movimientos.filter((m) => m.tipo === "abono_capital").map((m) => m.fecha.slice(0, 10)).sort().pop()
+      : undefined;
+
   let moraCausada = 0;
-  let porCubrir = interesPagado;
-  vencimientos.forEach((_, i) => {
-    const cubierto = Math.min(interesMensual, porCubrir);
-    porCubrir -= cubierto;
-    const impago = interesMensual - cubierto;
-    const mesesDeRetraso = n - 1 - i;
-    moraCausada += Math.round((impago * p.mora * mesesDeRetraso) / 100);
+  vencimientos.forEach((vencimiento, i) => {
+    if (canceladoEn && vencimiento > canceladoEn) return;
+    // Mora de `monto` si siguió sin pagarse hasta `hasta`: un % por cada mes completo desde el vencimiento.
+    const mora = (monto: number, hasta: string) => {
+      let meses = 0;
+      while (sumarMeses(desembolsadoEn!, i + 2 + meses) <= hasta) meses++;
+      return Math.round((monto * p.mora * meses) / 100);
+    };
+    let falta = interesMensual;
+    for (const pago of pagos) {
+      const usa = Math.min(falta, pago.resto);
+      if (usa <= 0) continue;
+      pago.resto -= usa;
+      falta -= usa;
+      moraCausada += mora(usa, pago.fecha);
+    }
+    if (falta > 0) moraCausada += mora(falta, hoy);
   });
   const moraPendiente = Math.max(0, moraCausada - moraPagada);
 

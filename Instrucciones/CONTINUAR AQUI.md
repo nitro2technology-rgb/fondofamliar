@@ -645,3 +645,5 @@ Web privada (PWA, mobile-first) para ~19 asociados del Fondo de Ahorro Familiar.
 - Anuncio de Recuerdos (víspera y día de reunión): panfleto emergente (`AnuncioRecuerdos` / `PanfletoRecuerdos`, en los dos paneles) y push (`lib/avisos-recuerdos.ts`): víspera 7 a. m. (`/api/recordatorios`) y 8 p. m., reunión 7 p. m. (`/api/recuerdos/[momento]`), día siguiente 7 a. m. Sin migración. El 10-dic la de las 8 p. m. se envió a mano.
 
 - Recuerdos muestra los 19 meses; cada álbum se habilita una hora antes de la reunión (`lib/recuerdos.ts`). Sin migración.
+
+- Mora corregida (`lib/prestamos.ts`): se calcula según la fecha de cada pago de interés. Migración `0028_fecha_real_de_pago.sql` (la fecha del pago es la del comprobante, no la de aprobación): **falta ejecutarla en Supabase**. Fórmula aún por confirmar con los directivos.
