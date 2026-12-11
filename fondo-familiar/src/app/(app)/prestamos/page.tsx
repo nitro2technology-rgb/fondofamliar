@@ -7,6 +7,7 @@ import { fechaCorta, hoyColombia, pesos } from "@/lib/format";
 import Link from "next/link";
 import TarjetaPrestamo from "@/components/TarjetaPrestamo";
 import SolicitudRapida from "@/components/SolicitudRapida";
+import ColaPrestamos from "@/components/ColaPrestamos";
 import FormularioSolicitud from "./FormularioSolicitud";
 import { estadoDeCuenta } from "@/lib/cuentas";
 import { Lock } from "lucide-react";
@@ -111,6 +112,8 @@ async function Contenido() {
           )}
         </section>
       )}
+
+      <ColaPrestamos miId={perfil.id} />
 
       {puedeSolicitar && !bloqueoMultas && !bloqueoMora && (
         <>

@@ -582,3 +582,62 @@ Web privada (PWA, mobile-first) para ~19 asociados del Fondo de Ahorro Familiar.
 - Desembolso con comprobante: «Registrar desembolso» ya no descuenta de una vez. Abre un paso con la cuenta del beneficiario, pide el comprobante de la transferencia (`FormularioDesembolso.tsx`) y solo al confirmar registra el movimiento, pasa el préstamo a vigente y descuenta de la caja. El comprobante queda en `comprobantes-pago/desembolsos/<id>.jpg` (sin migración).
 
 - Perfil del socio: cada préstamo desembolsado con comprobante muestra «Ver comprobante» del desembolso (los anteriores no lo tienen).
+
+---
+
+# ESTADO ACTUAL (cierre sesión 13, 2026-11-17) — LEER ESTO PRIMERO (reemplaza al de la sesión 12)
+
+**En producción** (fondofamiliar.nitro2tech.com). Último commit de código: `ca3b094`. Migraciones ejecutadas: 0001–0027 (próxima: 0028). Esta sesión no creó migraciones.
+
+**Hecho en la sesión 13**
+- **Cola de préstamos sin bloqueo** (`lib/cola.ts`): se recorre por orden de radicación y la solicitud que no alcanza con la caja (monto + 4x1000) espera sin frenar a las siguientes; las menores que sí alcancen se desembolsan antes. Aplica en Admin > Préstamos > Cola y en `desembolsarPrestamo`. Tutorial y especificaciones actualizados.
+- **Cuenta del beneficiario**: visible en la cola (solicitud aprobada) y en el perfil del socio (`/admin/socio/[id]`, «Cuenta o llave donde registró recibir pagos»).
+- **Desembolso en dos pasos** (`FormularioDesembolso.tsx`): muestra la cuenta, pide el comprobante de la transferencia y solo al confirmar registra el movimiento, pasa el préstamo a vigente y descuenta de la caja. Comprobante en `comprobantes-pago/desembolsos/<id>.jpg`.
+- **Perfil del socio**: botón «Ver comprobante» del desembolso por préstamo (los 6 del Excel, los anteriores y los manuales no lo tienen).
+
+**Pendiente**
+1. Probar en producción: cola con una solicitud grande y otra pequeña, desembolso con comprobante y su visualización en el perfil.
+2. Freddy: Excel actualizado para comparar contra la base (préstamos, fechas, pagos de cuotas, saldo Nu).
+3. Verificar que el Resumen admin muestre $178.386 y que la conciliación Nu dé una diferencia de unos $28.
+4. Verificar el QR de `public/qr-fondo.png`; registrar bingos y pagos de la reunión del 13-nov; avisar a los 19 de las novedades (varios préstamos, pagar por varios, recibos, cuenta del fondo, nueva regla de la cola).
+5. Decidir si el préstamo manual debe pedir comprobante de desembolso y si los asociados ven el total de juegos.
+6. Mejoras de la sesión 10 (aviso si falla el cron, quién activó cuenta, reporte mensual, bitácora de auditoría, pruebas automáticas de cuentas de préstamo).
+7. Sin commit a propósito: `Instrucciones/Pantallazos` (el pantallazo del QR tiene datos personales) y `fondo-familiar/scripts/usuario-prueba.mjs`. Esta bitácora quedó sin subir.
+
+## Sesión 14 (2026-11-24) — Recordatorios que nunca salían y comprobantes visibles (subido: `727ad2b`, `09abca6`)
+- **Fallo corregido**: `proxy.ts` redirigía `/api/recordatorios` a /login, así que el cron diario de avisos **nunca se había ejecutado** (reunión, mora, préstamos, multas, caja disponible, liquidación). Toda ruta nueva de `vercel.json` debe agregarse a `CRONS` en `proxy.ts`. Verificado en producción: responde 401 sin clave.
+- **Interés pagado por adelantado**: se descuenta de la próxima cuota (`interesProximo` en `lib/prestamos.ts`), para no cobrar por aviso lo ya pagado.
+- **Fechas verificadas**: los préstamos del Excel coinciden con `Creditos Fondo.xlsx` (desembolso 25-oct y 27-oct; vencen el 25 y 27 de cada mes).
+- **Comprobantes**: el perfil del socio (`/admin/socio/[id]`) muestra los de cada préstamo y de cada cuota (fondo/cadena); Admin > Préstamos (Vigentes e Historial) muestra los de cada préstamo. Los pagos de préstamo pendientes se aprueban o rechazan desde ahí (`lib/comprobantes-prestamo.ts`, `admin/pagos/ComprobantesPrestamo.tsx`). Sin migración.
+
+---
+
+# ESTADO ACTUAL (cierre sesión 14, 2026-11-24) — LEER ESTO PRIMERO (reemplaza al de la sesión 13)
+
+**En producción** (fondofamiliar.nitro2tech.com). Último commit de código: `09abca6` (subido a `main`). Migraciones ejecutadas: 0001–0027 (próxima: 0028).
+
+**Verificar primero**
+1. El 25-nov después de las 7 a. m.: que el cron haya dejado avisos en la bandeja (primera ejecución real): préstamos que vencen y «Hay $X disponibles».
+2. Aprobar el pago de préstamo de Nicolás (reportado el 24-nov en la noche; estaba pendiente). Los de Freddy y María Eugenia ya estaban aprobados.
+3. Probar en el celular los comprobantes en el perfil del socio y en Admin > Préstamos.
+
+**Cuándo se marca el atraso**
+- Interés de préstamo: desde el día del vencimiento el panel dice «Debe»; el cron avisa «en mora» desde el día siguiente (cada 7 días); «En mora» en la app y el recargo del 4 % solo al cumplirse un mes.
+- Cuota: «En mora» desde el día siguiente a la reunión.
+- Un comprobante sin aprobar sigue contando como deuda.
+
+**Pendiente por decidir / corregir**
+1. **Fallo en la mora** (`cuentasPrestamo`): se recalcula según lo que falta hoy, no según la fecha de pago. Pagar solo el interés atrasado borra la mora, y una mora ya pagada se descuenta de moras futuras. Corregir antes del 25-dic (primera mora posible).
+2. ¿El interés atrasado debe bloquear nuevos préstamos? (hoy solo bloquean cuotas en mora y multas).
+3. Textos distintos de «mora» entre el aviso del cron y la app.
+4. El asociado que pagó por adelantado sigue viendo esa fecha como «Próximo pago».
+5. ¿Poner un monto mínimo al aviso diario de «dinero disponible»?
+6. Next.js recomienda una actualización de seguridad (`next upgrade --agent=security`, aparece al compilar): sin ejecutar; hacerla aparte.
+
+**Pendientes anteriores**: Excel actualizado de Freddy para comparar con la base; verificar saldo disponible y conciliación Nu; verificar el QR `public/qr-fondo.png`; bingos y pagos de la reunión del 13-nov (las 19 cuotas de noviembre ya figuran pagadas); avisar a los 19 de las novedades; probar cola y desembolso con comprobante; decidir comprobante en préstamo manual y total de juegos visible; mejoras de la sesión 10 (el aviso si falla el cron es ahora prioritario). No subir `Instrucciones/Pantallazos` (datos personales).
+
+## Sesión 15 (2026-12-10) — Avisos de comprobantes y cola visible (sin subir; compila y pasa lint)
+- Subir un comprobante de cuota no avisaba a nadie. Ahora toda subida (asociado o directivo) avisa a los directivos (`avisarAdminsPago` en `lib/acciones.ts`): campana y push; correo solo a quien no tiene push. Sin `tag`, para que cada aviso suene.
+- Cola de préstamos visible para todos (`components/ColaPrestamos.tsx`) en /prestamos y en Inicio (si hay alguien). Sin migración.
+- Gianni (tesorero) no tiene ningún dispositivo con notificaciones activas.
+- Sigue pendiente: fallo de la mora (antes del 25-dic) y actualización de seguridad de Next.js.

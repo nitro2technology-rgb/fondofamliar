@@ -1,5 +1,6 @@
 import Avatar from "@/components/Avatar";
 import CampanaAvisos from "@/components/CampanaAvisos";
+import ColaPrestamos from "@/components/ColaPrestamos";
 import AvisoFoto from "@/components/AvisoFoto";
 import { fotosPerfil } from "@/lib/fotos-servidor";
 import Link from "next/link";
@@ -157,6 +158,8 @@ async function InicioContenido() {
       <ActivarNotificaciones compacto />
 
       {puedeSolicitar && <SolicitudRapida caja={Math.max(0, caja)} tope={cupo} usado={comprometido} />}
+
+      <ColaPrestamos miId={perfil.id} ocultarVacia />
 
       {/* Tarjeta principal: préstamo vigente y cuánto puede pedir */}
       <section data-tour="prestamo" className="space-y-3">

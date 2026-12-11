@@ -274,6 +274,28 @@ export async function eliminarCaptura(periodo: string): Promise<EstadoForm> {
   return { ok: true };
 }
 
+// Avisa a los directivos de cada comprobante subido: bandeja y push siempre; por correo solo a quien no
+// tiene notificaciones activas en ningún dispositivo (el plan gratis de Resend permite 100 correos al día).
+// Sin `tag`, para que cada aviso suene y no reemplace al anterior. Si falla, el pago ya quedó registrado.
+async function avisarAdminsPago(titulo: string, cuerpo: string, url: string) {
+  try {
+    await enviarPushAdmins({ titulo, cuerpo, url });
+    const db = clienteAdmin();
+    const [{ data: admins }, { data: subs }] = await Promise.all([
+      db.from("perfiles").select("id, correo").in("rol", ["tesorero", "contador", "fiscal"]).eq("activo", true),
+      db.from("push_suscripciones").select("asociado_id"),
+    ]);
+    const conPush = new Set((subs ?? []).map((x) => x.asociado_id));
+    await enviarCorreos(
+      (admins ?? []).filter((a) => !conPush.has(a.id)).map((a) => a.correo),
+      titulo,
+      plantilla(titulo, [cuerpo], { texto: "Revisar pagos", ruta: url }),
+    );
+  } catch (e) {
+    console.error("Aviso de comprobante falló", e);
+  }
+}
+
 // ───────── Pagos reportados por los asociados ─────────
 // El asociado sube el comprobante de lo que pagó (al fondo y/o a quien tiene la cadena ese mes).
 export async function reportarPago(_: EstadoForm, formData: FormData): Promise<EstadoForm> {
@@ -290,7 +312,7 @@ export async function reportarPago(_: EstadoForm, formData: FormData): Promise<E
   const supabase = await crearClienteServidor();
   const { data: cuota } = await supabase
     .from("cuotas")
-    .select("id, ahorro, cadena, juegos, estado")
+    .select("id, periodo, ahorro, cadena, juegos, estado")
     .eq("id", cuotaId)
     .eq("asociado_id", perfil.id)
     .maybeSingle();
@@ -333,6 +355,7 @@ export async function reportarPago(_: EstadoForm, formData: FormData): Promise<E
     return { error: "No se pudo registrar el pago." };
   }
   if (previo?.ruta_archivo) await supabase.storage.from("comprobantes-pago").remove([previo.ruta_archivo]);
+  await avisarAdminsPago("Comprobante por revisar", `${perfil.nombre} subió su comprobante de ${tipo === "fondo" ? "fondo" : "cadena"} por ${pesos(monto)}.`, `/admin/pagos?tipo=cuota&filtro=todos&periodo=${cuota.periodo}`);
   revalidatePath("/pagos");
   revalidatePath("/admin/pagos");
   return { ok: true };
@@ -415,7 +438,7 @@ export async function subirComprobanteAdmin(_: EstadoForm, formData: FormData): 
   const db = clienteAdmin();
   const { data: cuota } = await db
     .from("cuotas")
-    .select("id, asociado_id, ahorro, cadena, juegos, estado")
+    .select("id, asociado_id, periodo, ahorro, cadena, juegos, estado, perfiles!cuotas_asociado_id_fkey(nombre)")
     .eq("id", cuotaId)
     .maybeSingle();
   if (!cuota) return { error: "No se encontró la cuota." };
@@ -457,6 +480,8 @@ export async function subirComprobanteAdmin(_: EstadoForm, formData: FormData): 
     return { error: "No se pudo registrar el pago." };
   }
   if (previo?.ruta_archivo) await db.storage.from("comprobantes-pago").remove([previo.ruta_archivo]);
+  const deudor = (cuota.perfiles as unknown as { nombre: string } | null)?.nombre ?? "un asociado";
+  await avisarAdminsPago("Comprobante por revisar", `${admin.nombre} subió el comprobante de ${tipo === "fondo" ? "fondo" : "cadena"} de ${deudor} por ${pesos(monto)}.`, `/admin/pagos?tipo=cuota&filtro=todos&periodo=${cuota.periodo}`);
   revalidatePath("/admin/pagos");
   revalidatePath("/pagos");
   return { ok: true };
@@ -533,6 +558,9 @@ export async function subirPagoGrupal(_: EstadoForm, formData: FormData): Promis
     registrados++;
   }
 
+  if (registrados > 0) {
+    await avisarAdminsPago("Comprobante por revisar", `${admin.nombre} subió un comprobante que cubre ${registrados} pago${registrados === 1 ? "" : "s"}.`, `/admin/pagos?tipo=cuota&filtro=todos&periodo=${periodo}`);
+  }
   revalidatePath("/admin/pagos");
   revalidatePath("/pagos");
   if (registrados === 0) return { error: "No se registró ninguno (ya estaban pagados o aprobados)." };
@@ -616,12 +644,7 @@ export async function subirPagoPorVarios(_: EstadoForm, formData: FormData): Pro
   }
 
   if (registrados > 0) {
-    await enviarPushAdmins({
-      titulo: "Pagos por revisar",
-      cuerpo: `${perfil.nombre} subió un comprobante que cubre ${registrados} pago${registrados === 1 ? "" : "s"}.`,
-      url: "/admin/pagos",
-      tag: "pago-revisar",
-    }).catch(() => 0);
+    await avisarAdminsPago("Comprobante por revisar", `${perfil.nombre} subió un comprobante que cubre ${registrados} pago${registrados === 1 ? "" : "s"}.`, "/admin/pagos");
   }
   revalidatePath("/admin/pagos");
   revalidatePath("/pagos");
@@ -978,7 +1001,6 @@ export async function reportarPagoPrestamo(_: EstadoForm, formData: FormData): P
       titulo: "Pago de préstamo por revisar",
       cuerpo: `${perfil.nombre} reportó un pago de ${pesos(interes + mora + capital)}.`,
       url: "/admin/pagos?tipo=prestamo",
-      tag: "pago-prestamo",
     });
   } catch (e) {
     console.error("Aviso de pago de préstamo falló", e);
@@ -1201,6 +1223,8 @@ export async function subirPagoPrestamoAdmin(_: EstadoForm, formData: FormData):
     await db.storage.from("comprobantes-pago").remove([ruta]);
     return { error: "No se pudo registrar el pago." };
   }
+  const { data: deudor } = await db.from("perfiles").select("nombre").eq("id", prestamo.asociado_id).maybeSingle();
+  await avisarAdminsPago("Comprobante por revisar", `${admin.nombre} subió un pago de préstamo de ${deudor?.nombre ?? "un asociado"} por ${pesos(interes + mora + capital)}.`, "/admin/pagos?tipo=prestamo");
   revalidatePath("/admin/pagos");
   revalidatePath("/admin/prestamos");
   return { ok: true };

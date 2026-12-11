@@ -53,6 +53,7 @@ Aplicación web privada (Art. 7 del estatuto) donde cada asociado verifica sus a
 - Ver sus préstamos: capital, intereses causados y pagados, mora, saldo.
 - Radicar solicitud de préstamo (con opción de externo apadrinado) y ver su estado/posición en la cola.
 - Ver próximas fechas (cuotas, reunión, su turno de cadena) en calendario.
+- Ver la **cola de préstamos**: todos ven nombre, monto, estado y puesto de las solicitudes en espera, y en qué puesto quedarían. Los préstamos vigentes de otros siguen siendo privados.
 - Recibir **avisos** por correo, por notificación push en el celular (opcional) y en la **campana** de la app (funciona en cualquier dispositivo).
 - **Foto de perfil** opcional: se ofrece en el primer ingreso (se puede omitir) y se cambia en Perfil; se comprime sola.
 - **Recuerdos**: en cada reunión ya realizada puede subir hasta 5 fotos (se comprimen automáticamente) y ver la galería de todos; cada quien borra las suyas y los administradores pueden borrar cualquiera.
@@ -84,6 +85,7 @@ Aplicación web privada (Art. 7 del estatuto) donde cada asociado verifica sus a
 
 ## 6. Notificaciones (correo, push y bandeja) — construidas
 Cada aviso se guarda en la bandeja (campana) y además se envía por correo y/o push según corresponda.
+- Comprobantes: cada vez que se sube uno (cuota, cadena, préstamo o por varias personas; lo suba el asociado o un directivo) se avisa a los directivos por campana y push, y por correo a quien no tenga push activo.
 - Cuota: 3 días antes, el día de la reunión y mora semanal.
 - Interés del préstamo: 3 días antes, el día de pago mensual y mora semanal (incluye el 4x1000 en la primera cuota).
 - Solicitud de préstamo aprobada / rechazada, desembolso y pago aprobado / rechazado (al deudor).
